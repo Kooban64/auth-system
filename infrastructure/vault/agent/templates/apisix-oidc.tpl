@@ -1,0 +1,5 @@
+APISIX_CLIENT_ID="{{ with secret "secret/data/apisix/oidc" }}{{ .Data.data.client_id }}{{ end }}"
+APISIX_CLIENT_SECRET="{{ with secret "secret/data/apisix/oidc" }}{{ .Data.data.client_secret }}{{ end }}"
+APISIX_KEYCLOAK_SECRET="{{ with secret "secret/data/apisix/keycloak" }}{{ .Data.data.secret }}{{ end }}"
+LANDING_CLIENT_SECRET="{{ with secret "secret/data/landing/client" }}{{ .Data.data.secret }}{{ end }}"
+WORKFLOW_SYNC_CLIENT_SECRET="{{ with secret "secret/data/workflow-sync/client" }}{{ .Data.data.secret }}{{ end }}"

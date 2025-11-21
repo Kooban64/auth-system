@@ -1,0 +1,179 @@
+{
+  "realm": "zenfund",
+  "enabled": true,
+  "displayName": "Zenfund Realm",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "internationalizationEnabled": true,
+  "defaultLocale": "en",
+  "browserFlow": "browser",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyInitialCounter": 0,
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyPeriod": 30,
+  "otpSupportedApplications": ["FreeOTP", "Google Authenticator"],
+  "webAuthnPolicyRpEntityName": "Zenfund",
+  "webAuthnPolicySignatureAlgorithms": ["ES256", "RS256"],
+  "webAuthnPolicyRpId": "zenfund.zencoserve.com",
+  "webAuthnPolicyAttestationConveyancePreference": "direct",
+  "webAuthnPolicyAuthenticatorAttachment": "cross-platform",
+  "webAuthnPolicyRequireResidentKey": "false",
+  "webAuthnPolicyUserVerificationRequirement": "preferred",
+  "webAuthnPolicyCreateTimeout": 60000,
+  "webAuthnPolicyAvoidSameAuthenticatorRegister": false,
+  "webAuthnPolicyAcceptableAaguids": [],
+  "clients": [
+    {
+      "clientId": "apisix-gateway",
+      "name": "APISIX Gateway",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${APISIX_KEYCLOAK_SECRET}",
+      "redirectUris": [
+        "https://gateway.zenfund.zencoserve.com/*"
+      ],
+      "defaultClientScopes": ["profile", "email", "roles"],
+      "optionalClientScopes": ["offline_access"],
+      "attributes": {
+        "access.token.lifespan": "900",
+        "saml.assertion.lifespan": "900"
+      }
+    },
+    {
+      "clientId": "auth-console",
+      "name": "Management Console",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "redirectUris": [
+        "https://console.zenfund.zencoserve.com/*",
+        "https://console.zenfund.zencoserve.com/callback"
+      ],
+      "defaultClientScopes": ["profile", "email", "roles"],
+      "webOrigins": ["https://console.zenfund.zencoserve.com"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "landing-client",
+      "name": "Landing Page Client",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "redirectUris": [
+        "https://zenfund.zencoserve.com/*",
+        "https://zenfund.zencoserve.com/callback"
+      ],
+      "defaultClientScopes": ["profile", "email"],
+      "webOrigins": ["https://zenfund.zencoserve.com"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "workflow-sync-client",
+      "name": "Workflow Sync Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${WORKFLOW_SYNC_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["profile", "email"],
+      "attributes": {
+        "access.token.lifespan": "3600"
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "super-admin",
+        "description": "Full system access including tenant management"
+      },
+      {
+        "name": "tenant-admin",
+        "description": "Administrative access within assigned tenant"
+      },
+      {
+        "name": "compliance-analyst",
+        "description": "Access to compliance dashboards and KYC workflows"
+      },
+      {
+        "name": "developer",
+        "description": "Access to development tools and APIs"
+      },
+      {
+        "name": "support",
+        "description": "Customer support access with limited permissions"
+      },
+      {
+        "name": "kyc-tier-0",
+        "description": "Basic user with no KYC verification"
+      },
+      {
+        "name": "kyc-tier-1",
+        "description": "Email verified user"
+      },
+      {
+        "name": "kyc-tier-2",
+        "description": "ID document verified user"
+      },
+      {
+        "name": "kyc-tier-3",
+        "description": "Enhanced due diligence completed"
+      },
+      {
+        "name": "kyc-tier-4",
+        "description": "Full KYC with biometric verification"
+      }
+    ]
+  },
+  "authenticationFlows": [
+    {
+      "alias": "browser with webauthn",
+      "description": "Browser flow with WebAuthn support",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-spnego",
+          "authenticatorFlow": false,
+          "requirement": "DISABLED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "flowAlias": "forms",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "webauthn-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 70,
+          "userSetupAllowed": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+groups:
+  - name: security_alerts
+    rules:
+      - alert: FailedMFA
+        expr: increase(keycloak_login_attempts_total{outcome="failed"}[5m]) > 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High number of failed MFA attempts"
+          description: "More than 5 failed MFA attempts in the last 5 minutes"
+
+      - alert: OPADenials
+        expr: increase(opa_server_query_total{decision="deny"}[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High number of OPA policy denials"
+          description: "More than 10 policy denials in the last 5 minutes"
+
+      - alert: VaultSealEvent
+        expr: vault_core_unsealed == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vault is sealed"
+          description: "Vault has been sealed for more than 1 minute"
+
+      - alert: MongoDBConnectionIssues
+        expr: mongodb_connections{state="current"} / mongodb_connections{state="available"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MongoDB connection pool nearly exhausted"
+          description: "MongoDB connection usage is above 90% for 5 minutes"
+
+      - alert: MongoDBDown
+        expr: up{job="mongodb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MongoDB is down"
+          description: "MongoDB has been down for more than 1 minute"
+
+      - alert: KeycloakDown
+        expr: up{job="keycloak"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Keycloak is down"
+          description: "Keycloak has been down for more than 1 minute"
+
+      - alert: APISIXDown
+        expr: up{job="apisix"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "APISIX is down"
+          description: "APISIX has been down for more than 1 minute"
+
+      - alert: VaultDown
+        expr: up{job="vault"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vault is down"
+          description: "Vault has been down for more than 1 minute"
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate above 5% for 5 minutes"

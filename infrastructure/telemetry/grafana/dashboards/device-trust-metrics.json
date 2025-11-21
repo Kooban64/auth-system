@@ -1,0 +1,80 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Device Trust Metrics",
+    "tags": ["device", "trust", "metrics"],
+    "timezone": "UTC",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Device Trust Scores Distribution",
+        "type": "histogram",
+        "targets": [
+          {
+            "expr": "mongodb_audit_device_fingerprints_trust_score",
+            "legendFormat": "Trust Score"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Anomaly Scores",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "mongodb_audit_security_events_anomaly_score",
+            "legendFormat": "Anomaly Score"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Device Fingerprint Events",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "increase(mongodb_audit_device_fingerprints_total[5m])",
+            "legendFormat": "Fingerprint Events"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Geo Locations Heatmap",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "count by (geo_location) (mongodb_audit_security_events_total)",
+            "legendFormat": "{{geo_location}}"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "KYC Levels Distribution",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "count by (kyc_level) (mongodb_audit_security_events_total)",
+            "legendFormat": "{{kyc_level}}"
+          }
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "5s",
+    "schemaVersion": 27,
+    "version": 0,
+    "links": []
+  }
+}

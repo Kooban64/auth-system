@@ -1,0 +1,80 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Security Monitoring",
+    "tags": ["security", "monitoring"],
+    "timezone": "UTC",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Failed MFA Attempts",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "increase(keycloak_login_attempts_total{outcome=\"failed\"}[5m])",
+            "legendFormat": "Failed MFA"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "OPA Policy Denials",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "increase(opa_server_query_total{decision=\"deny\"}[5m])",
+            "legendFormat": "Denials"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Vault Seal Status",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "vault_core_unsealed",
+            "legendFormat": "Vault Unsealed"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "MongoDB Connection Usage",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "mongodb_connections{state=\"current\"} / mongodb_connections{state=\"available\"}",
+            "legendFormat": "Connection Usage"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Security Events by Type",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "sum by (event_type) (increase(mongodb_audit_security_events_total[5m]))",
+            "legendFormat": "{{event_type}}"
+          }
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "5s",
+    "schemaVersion": 27,
+    "version": 0,
+    "links": []
+  }
+}

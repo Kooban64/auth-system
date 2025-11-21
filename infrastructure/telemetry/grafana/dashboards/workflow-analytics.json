@@ -1,0 +1,69 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Workflow Analytics",
+    "tags": ["workflow", "analytics"],
+    "timezone": "UTC",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Workflow Events by Type",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "increase(mongodb_audit_workflow_events_total[5m])",
+            "legendFormat": "{{event_type}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Active Workflows",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(ballerine_workflows_active)",
+            "legendFormat": "Active Workflows"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Workflow Completion Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(ballerine_workflows_completed_total[5m]) / rate(ballerine_workflows_started_total[5m])",
+            "legendFormat": "Completion Rate"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Workflow Sync Operations",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "increase(workflow_sync_operations_total[5m])",
+            "legendFormat": "{{operation}}"
+          }
+        ]
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "5s",
+    "schemaVersion": 27,
+    "version": 0,
+    "links": []
+  }
+}

@@ -1,0 +1,79 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          # Alertmanager not configured yet, can add later
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'apisix'
+    static_configs:
+      - targets: ['apisix:9091']
+    metrics_path: '/apisix/prometheus/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'keycloak'
+    static_configs:
+      - targets: ['keycloak:8080']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'vault'
+    static_configs:
+      - targets: ['vault:8200']
+    metrics_path: '/v1/sys/metrics'
+    params:
+      format: ['prometheus']
+    scrape_interval: 30s
+
+  - job_name: 'mongodb'
+    static_configs:
+      - targets: ['mongodb-exporter:9216']
+
+  - job_name: 'postgres-keycloak'
+    static_configs:
+      - targets: ['postgres-exporter-keycloak:9187']
+
+  - job_name: 'postgres-ballerine'
+    static_configs:
+      - targets: ['postgres-exporter-ballerine:9187']
+
+  - job_name: 'ballerine'
+    static_configs:
+      - targets: ['ballerine:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'workflow-sync'
+    static_configs:
+      - targets: ['workflow-sync:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # - job_name: 'console'
+  #   static_configs:
+  #     - targets: ['console:3000']
+  #   metrics_path: '/metrics'
+  #   scrape_interval: 30s
+
+  - job_name: 'opa'
+    static_configs:
+      - targets: ['opa:8181']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  - job_name: 'etcd'
+    static_configs:
+      - targets: ['etcd:2381']
+    metrics_path: '/metrics'
+    scrape_interval: 30s

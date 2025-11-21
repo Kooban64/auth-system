@@ -1,0 +1,263 @@
+version: "3.9"
+
+networks:
+  apznet:
+    external: true
+    name: apznet
+  apznet_internal:
+    external: true
+    name: apznet_internal
+
+volumes:
+  ballerine-db:
+  ballerine-redis:
+  console-static:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+
+services:
+  ballerine-db:
+    image: bitnami/postgresql:15.5.0
+    container_name: ballerine-db
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_DATABASE: ballerine
+      POSTGRESQL_USERNAME: ballerine
+      POSTGRESQL_PASSWORD: ${BALLERINE_DB_PASSWORD:?err}
+    volumes:
+      - ballerine-db:/bitnami/postgresql
+    networks:
+      - apznet_internal
+
+  ballerine-redis:
+    image: bitnami/redis:7.2
+    container_name: ballerine-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${BALLERINE_REDIS_PASSWORD:?err}
+    volumes:
+      - ballerine-redis:/bitnami/redis/data
+    networks:
+      - apznet_internal
+
+  ballerine:
+    image: ballerinehq/platform:latest
+    container_name: ballerine
+    restart: unless-stopped
+    depends_on:
+      - ballerine-db
+      - ballerine-redis
+    environment:
+      DATABASE_URL: postgres://ballerine:${BALLERINE_DB_PASSWORD:?err}@ballerine-db:5432/ballerine
+      REDIS_URL: redis://default:${BALLERINE_REDIS_PASSWORD:?err}@ballerine-redis:6379
+      KEYCLOAK_BASE_URL: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}
+      APISIX_BASE_URL: https://gateway.zenfund.zencoserve.com
+    networks:
+      - apznet
+      - apznet_internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  workflow-sync:
+    build:
+      context: ../../
+      dockerfile: services/workflow-sync/Dockerfile
+    container_name: workflow-sync
+    restart: unless-stopped
+    depends_on:
+      - ballerine
+      - keycloak
+    environment:
+      NODE_ENV: production
+      KEYCLOAK_BASE_URL: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}
+      BALLERINE_WEBHOOK_SECRET: ${BALLERINE_WEBHOOK_SECRET:?err}
+      VAULT_ADDR: http://vault:8200
+    networks:
+      - apznet_internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  console:
+    build:
+      context: ../../
+      dockerfile: apps/console/Dockerfile
+    container_name: console
+    restart: unless-stopped
+    depends_on:
+      - keycloak
+    environment:
+      NEXT_PUBLIC_KEYCLOAK_URL: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}
+      NEXT_PUBLIC_APISIX_URL: https://gateway.zenfund.zencoserve.com
+    volumes:
+      - console-static:/app/.next
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  landing:
+    build:
+      context: ../../
+      dockerfile: apps/landing/Dockerfile
+    container_name: landing
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_KEYCLOAK_URL: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}
+      NEXT_PUBLIC_APISIX_URL: https://gateway.zenfund.zencoserve.com
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mongodb-exporter:
+    image: bitnami/mongodb-exporter:0.40
+    container_name: mongodb-exporter
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    environment:
+      MONGODB_URI: mongodb://root:${MONGODB_ROOT_PASSWORD:?err}@mongodb:27017/admin?tls=true&tlsCAFile=/certs/ca.pem&tlsCertificateKeyFile=/certs/client.pem
+    volumes:
+      - ./certs/mongodb:/certs:ro
+    networks:
+      - apznet_internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9216"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  postgres-exporter-keycloak:
+    image: bitnami/postgres-exporter:0.15
+    container_name: postgres-exporter-keycloak
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    environment:
+      DATA_SOURCE_NAME: postgresql://keycloak:${KEYCLOAK_DB_PASSWORD:?err}@keycloak-db:5432/keycloak?sslmode=disable
+    networks:
+      - apznet_internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9187"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  postgres-exporter-ballerine:
+    image: bitnami/postgres-exporter:0.15
+    container_name: postgres-exporter-ballerine
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    environment:
+      DATA_SOURCE_NAME: postgresql://ballerine:${BALLERINE_DB_PASSWORD:?err}@ballerine-db:5432/ballerine?sslmode=disable
+    networks:
+      - apznet_internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9187"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v2.48.1
+    container_name: prometheus
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - prometheus-data:/prometheus
+      - ./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./telemetry/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - ./certs/etcd:/etc/prometheus/certs/etcd:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  loki:
+    image: grafana/loki:2.9.3
+    container_name: loki
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki-data:/loki
+      - ./telemetry/loki-config.yml:/etc/loki/local-config.yaml:ro
+    ports:
+      - "3100:3100"
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3100/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  promtail:
+    image: grafana/promtail:2.9.3
+    container_name: promtail
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./telemetry/promtail-config.yml:/etc/promtail/config.yml:ro
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9080/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: grafana
+    restart: unless-stopped
+    profiles:
+      - telemetry
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./telemetry/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./telemetry/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    networks:
+      - apznet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

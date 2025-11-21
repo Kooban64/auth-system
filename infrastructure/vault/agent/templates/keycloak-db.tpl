@@ -1,0 +1,2 @@
+KEYCLOAK_DB_PASSWORD="{{ with secret "database/creds/keycloak" }}{{ .Data.password }}{{ end }}"
+KEYCLOAK_ADMIN_PASSWORD="{{ with secret "secret/data/keycloak/admin" }}{{ .Data.data.password }}{{ end }}"

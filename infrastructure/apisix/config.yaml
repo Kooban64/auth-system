@@ -1,0 +1,32 @@
+apisix:
+  node_listen: 9080
+  enable_server_tokens: false
+  enable_admin: false
+  ssl:
+    enable: true
+    listen_port: 9443
+    ssl_cert_dir: /ssl/public
+  stream_proxy:
+    only: false
+
+deployment:
+  role: traditional
+  role_traditional:
+    config_provider: etcd
+
+etcd:
+  host:
+    - https://etcd:2379
+  prefix: /apisix
+  timeout: 30
+  tls:
+    cert: /etc/etcd/tls/client.crt
+    key: /etc/etcd/tls/client.key
+    verify: true
+
+plugins:
+  - openid-connect
+  - opa
+  - cors
+  - device-fingerprint
+  - prometheus

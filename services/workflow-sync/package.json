@@ -1,0 +1,28 @@
+{
+  "name": "workflow-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "audit-service": "workspace:*",
+    "axios": "1.7.7",
+    "chalk": "5.3.0",
+    "dotenv": "16.4.5",
+    "fastify": "4.28.1",
+    "fastify-webhook": "4.0.1",
+    "jsonwebtoken": "9.0.2",
+    "prom-client": "15.1.3",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "9.0.6",
+    "@types/node": "22.5.4",
+    "typescript": "5.5.4",
+    "tsx": "4.19.1"
+  }
+}

@@ -1,0 +1,86 @@
+routes:
+  - uri: /api/console/*
+    priority: 10
+    upstream:
+      type: roundrobin
+      nodes:
+        console:3000: 1
+    plugins:
+      openid-connect:
+        client_id: ${APISIX_CLIENT_ID}
+        client_secret: ${APISIX_CLIENT_SECRET}
+        discovery: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}/realms/zenfund/.well-known/openid-configuration
+        scope: openid profile email
+        bearer_only: false
+        redirect_uri: https://console.zenfund.zencoserve.com/callback
+      opa:
+        host: opa
+        port: 8181
+        policy: authz
+        with_route: true
+      cors:
+        allow_origins: https://console.zenfund.zencoserve.com
+        allow_methods: GET,POST,PUT,DELETE,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Device-Fingerprint,X-Geo-Location
+        allow_credential: true
+
+  - uri: /api/landing/*
+    priority: 9
+    upstream:
+      type: roundrobin
+      nodes:
+        landing:3000: 1
+    plugins:
+      openid-connect:
+        client_id: landing-client
+        client_secret: ${LANDING_CLIENT_SECRET}
+        discovery: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}/realms/zenfund/.well-known/openid-configuration
+        scope: openid profile email
+        bearer_only: false
+        redirect_uri: https://zenfund.zencoserve.com/callback
+      opa:
+        host: opa
+        port: 8181
+        policy: authz
+        with_route: true
+      cors:
+        allow_origins: https://zenfund.zencoserve.com
+        allow_methods: GET,POST,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Device-Fingerprint,X-Geo-Location
+        allow_credential: true
+
+  - uri: /api/workflow-sync/*
+    priority: 8
+    upstream:
+      type: roundrobin
+      nodes:
+        workflow-sync:3000: 1
+    plugins:
+      openid-connect:
+        client_id: workflow-sync-client
+        client_secret: ${WORKFLOW_SYNC_CLIENT_SECRET}
+        discovery: https://${KEYCLOAK_HOSTNAME:-auth.zenfund.zencoserve.com}/realms/zenfund/.well-known/openid-configuration
+        scope: openid profile email
+        bearer_only: true
+      opa:
+        host: opa
+        port: 8181
+        policy: authz
+        with_route: true
+      cors:
+        allow_origins: https://gateway.zenfund.zencoserve.com
+        allow_methods: POST,OPTIONS
+        allow_headers: Authorization,Content-Type,X-Webhook-Signature
+        allow_credential: true
+
+  - uri: /healthz
+    priority: 1
+    upstream:
+      type: roundrobin
+      nodes:
+        apisix:9080: 1
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: GET,OPTIONS
+        allow_headers: "*"
